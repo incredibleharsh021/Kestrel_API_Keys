@@ -105,6 +105,18 @@ const canSeeReq=(n,r)=>(r.askedRisk||r.risk)!=="High"||r.by===n||r.owner===n||r.
 const asks=r=>{const l=r.tool===OTHER?"a key for "+r.otherName:accOf(r).label,x=l.charAt(0).toLowerCase()+l.slice(1);return r.tool===OTHER||/^admin/.test(x)?"asks for "+x:"asks to "+x;};
 const list=a=>a.length<2?a[0]||"":a.slice(0,-1).join(", ")+" or "+a[a.length-1];
 
+/* The level says how far someone's power reaches, not how senior they are. Level 4 is split, so no single role can do everything */
+const POWERS={
+ "Requester":{lv:1,reach:"their own keys",can:["Ask for a key and follow the request","Renew or hand over their own keys","Turn off their own low-risk keys that nothing depends on"],cant:"Approve any request"},
+ "Manager":{lv:2,reach:"their team's keys",can:["See all of their team's keys","Name an owner when someone leaves","Turn off the team's low-risk keys that nothing depends on"],cant:"Approve requests"},
+ "Tool admin":{lv:3,reach:"every key in their tool",can:["Approve or decline medium-risk requests","Approve high-risk requests together with security","Offer narrower access","Turn off any key in their tool"],cant:"Decide their own request, or approve high risk alone"},
+ "Emergency approver":{lv:4,reach:"the whole company, for urgent requests only",can:["See every key","Approve an urgent request nobody has answered for 10 minutes"],cant:"Decide normal requests, or turn keys off"},
+ "IT":{lv:4,reach:"the whole company, for people and rights only",can:["Add people and mark who is leaving","Give or remove approval rights, with a one-time code","Add new tools"],cant:"Approve keys, see other people's high-risk keys, or give rights to themselves"},
+ "Security":{lv:4,reach:"the whole company, for keys only",can:["See every key","Approve high-risk requests together with the tool admin","Cover when a tool admin is away or late","Turn off any key, and stop leaked ones"],cant:"Approve high risk alone, or change who can approve"}};
+const rolesOf=n=>{const x=["Security","IT","Emergency approver"].filter(r=>is(n,r));if(is(n,"admin"))x.push("Tool admin");if(isMgr(n))x.push("Manager");return x.length?x:["Requester"];};
+const levelOf=n=>Math.max(...rolesOf(n).map(r=>POWERS[r].lv));
+const roleTxt=n=>rolesOf(n).map(r=>r==="Tool admin"?`Tool admin for ${toolsOf(n).join(" and ")}`:r).join(", ");
+
 /* ---------- 6. Who decides a request ---------- */
 const same=r=>r.dup?.kind==="same";
 function slotsOf(r){
