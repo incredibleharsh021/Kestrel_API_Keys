@@ -35,7 +35,7 @@ In a made-up sample of 32 keys, 22 have no confirmed owner, and 6 of the 8 with 
 
 **Risk decides the route.** It comes from what the key can do and what data it reaches, never from who is asking.
 
-| Risk | When | Who decides | Target | Ends after |
+| Risk | When | Who decides | Target | Ends or reviewed after |
 |---|---|---|---|---|
 | Low | Reads non-sensitive data, or only adds to one place | Nobody, it's automatic | 2 minutes | 1 year |
 | Medium | Changes data, or reads sensitive data | Tool admin | 4 working hours | 6 months |
@@ -73,6 +73,7 @@ A second high-risk key for the same job still needs both approvers.
 | Two admins answer at once | The first answer counts. The second person sees who decided |
 | The only admin is away or late | Security covers |
 | Someone asks for a key in their own tool | Somebody else decides |
+| A live service depends on the key | Its date is a review, not an end. It keeps working until a person decides. Only a low-risk key that nothing depends on stops by itself |
 | Turning off might break something | "Nobody knows" is treated as "yes", so a reason and a confirmation are needed |
 | The owner leaves | Their manager is asked to name a new owner within 7 days. The key keeps working |
 | A key is made outside the process | A weekly check finds it. The person has 7 days to register it, without blame |

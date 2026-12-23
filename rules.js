@@ -52,6 +52,8 @@ const whyRisk=a=>a.p==="Admin"?"It has admin rights.":a.s===W?"It reaches everyt
 const RANK={Low:0,Medium:1,High:2},LIMIT={Low:365,Medium:182,High:90},LENGTHS=[[30,"30 days"],[90,"90 days"],[182,"6 months"],[365,"1 year"]];
 const TARGET={Low:"2 minutes",Medium:"4 working hours",High:"1 working day"};
 const CODE="271828";
+/* Only a low-risk key that nothing depends on stops at its date. For every other key the date is a review, and it keeps working until a person decides */
+const stopsAlone=(risk,prod)=>risk==="Low"&&prod==="No",STAYS="It won't stop by itself.";
 
 /* ---------- 3. Time. The story is set on Wednesday 23 December 2026, 15:00 ---------- */
 const BASE=Date.UTC(2026,11,23,15,0),MIN=6e4,HOUR=36e5,DAY=864e5;
@@ -80,7 +82,7 @@ function seed(){
   if(st==="declined")r.no={why:"The purpose needs one table, not all of them.",next:"Ask for that table instead. It's approved automatically.",by:h.decided};
   return r;});
  s.reqs.push({id:"R-37",by:"Arjun Mehta",owner:"Arjun Mehta",tool:"Code repository",opt:"r4",why:"A script that adds labels to pull requests for the web team.",wide:"Admin is the quickest to set up, and I may need more repositories later.",sent:ms("2026-12-23 11:20"),urgent:false,inc:"",prod:"No",days:90,kind:"new",status:"waiting",risk:"High",oks:[],followers:[],rev:1,mins:null,dup:null,hist:[{t:ms("2026-12-23 11:20"),who:"Arjun Mehta",text:"Sent the request."},{t:ms("2026-12-23 11:20"),who:"The rules",text:"High risk. Sent to Mei Tan or Tomas Vega, and also the security team."}]});
- [["Mei Tan","Arjun Mehta asks for admin rights on all repositories.","decide/R-37","2026-12-23 11:20"],["Mei Tan","Hugo Laurent asks to edit code in chosen repositories.","decide/R-36","2026-12-23 13:42"],["Omar Haddad","Kofi Mensah's Slack request has had no answer for more than 4 working hours. You can answer it.","decide/R-35","2026-12-23 10:10"],["Arjun Mehta","The weekly check found arjun-local-bot, which isn't in the register. Please register it.","key/U-01","2026-12-21 09:00"],["Yuki Sato","The weekly check found sato-forms, which isn't in the register. Please register it.","key/U-04","2026-12-21 09:00"],["Mei Tan","Your key dependency-scanner ends on 6 Jan 2027. Renew it or turn it off.","key/K-027","2026-12-07 09:00"],["Arjun Mehta","Your key release-notes-gen ends on 15 Jan 2027. Renew it or turn it off.","key/K-013","2026-12-16 09:00"],["Helen Brandt","3 keys in your team have no confirmed owner. Please name one for each.","turnoff","2026-12-21 09:00"]].forEach(([to,text,go,t],i)=>s.notes.push({id:i+1,to,text,go,t:ms(t),read:false}));
+ [["Mei Tan","Arjun Mehta asks for admin rights on all repositories.","decide/R-37","2026-12-23 11:20"],["Mei Tan","Hugo Laurent asks to edit code in chosen repositories.","decide/R-36","2026-12-23 13:42"],["Omar Haddad","Kofi Mensah's Slack request has had no answer for more than 4 working hours. You can answer it.","decide/R-35","2026-12-23 10:10"],["Arjun Mehta","The weekly check found arjun-local-bot, which isn't in the register. Please register it.","key/U-01","2026-12-21 09:00"],["Yuki Sato","The weekly check found sato-forms, which isn't in the register. Please register it.","key/U-04","2026-12-21 09:00"],["Mei Tan","Your key dependency-scanner needs a review by 6 Jan 2027. Renew it or turn it off.","key/K-027","2026-12-07 09:00"],["Arjun Mehta","Your key release-notes-gen ends on 15 Jan 2027. Renew it or turn it off.","key/K-013","2026-12-16 09:00"],["Helen Brandt","3 keys in your team have no confirmed owner. Please name one for each.","turnoff","2026-12-21 09:00"]].forEach(([to,text,go,t],i)=>s.notes.push({id:i+1,to,text,go,t:ms(t),read:false}));
  return s;
 }
 const mem={};
@@ -183,11 +185,11 @@ function sendRequest(by,f){
 function endFor(r){return r.urgent?nextDayEnd(now()):now()+r.days*DAY;}
 function deliver(r){
  const a=accOf(r);let k;
- if(r.kind==="renew"){k=keyOf(r.ref);k.end=now()+r.days*DAY;did(k,r.oks.map(x=>x.by).join(" and ")||r.by,`Renewed until ${fmtD(k.end)}.`);}
+ if(r.kind==="renew"){k=keyOf(r.ref);k.end=now()+r.days*DAY;did(k,r.oks.map(x=>x.by).join(" and ")||r.by,`Renewed. ${dateTxt(k)}`);}
  else if(r.kind==="register"){k=keyOf(r.ref);Object.assign(k,{state:"active",os:"Confirmed",owner:r.owner,why:r.why,prod:r.prod,end:now()+r.days*DAY,dep:r.prod==="Yes"?r.why:r.prod==="No"?"Nothing known":"Unknown"});did(k,r.oks.map(x=>x.by).join(" and ")||r.by,"Added to the register.");}
  else{k={id:nextId("K-",S.keys),name:(r.by.split(" ")[0]+"-"+(r.scope||a.label)).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30).replace(/-$/,""),tool:r.tool,does:a.label+(r.scope?": "+r.scope:""),p:a.p,s:a.s,d:a.d,creator:r.by,team:teamName(r.owner),owner:r.owner,os:"Confirmed",why:r.why,created:now(),used:null,prod:r.prod,dep:r.prod==="Yes"?r.why:r.prod==="No"?"Nothing known":"Unknown",end:endFor(r),opt:r.opt,cust:r.cust,words:r.why+" "+a.label,state:"active",temp:r.urgent,rev:1,hist:[]};S.keys.push(k);did(k,"The rules",`Created from request ${r.id}. Owner: ${k.owner}.`);}
  r.keyId=k.id;r.status="approved";r.done=now();r.mins=r.mins??Math.max(1,Math.round((now()-(r.auto?r.opened:r.sent))/MIN));
- did(r,"The rules",`Key delivered to ${r.owner}. It ends ${fmtD(k.end)}.`);
+ did(r,"The rules",`Key delivered to ${r.owner}. ${dateTxt(k)}`);
  note(r.by,`Your key for ${r.tool} is ready.`,"request/"+r.id);r.followers.forEach(n=>note(n,`The request you followed (${r.id}) was approved. Ask ${r.owner} to share the key.`,"key/"+k.id));
  if(r.urgent)noteAll([...adminsOf(r.tool),...SECURITY()],`${k.name} is a temporary key. Review it before ${when(k.end)}.`,"key/"+k.id);
 }
@@ -208,15 +210,16 @@ function follow(r,n){if(!r.followers.includes(n))r.followers.push(n);did(r,n,"Is
 function setTool(r,n,name,adm,p,d){S.tools[name]=[adm];r.tool=name;r.cust={label:r.otherWhat,p,s:p==="Admin"?W:R,d,can:[r.otherWhat],narrow:""};r.risk=riskOf(r.cust);r.days=Math.min(r.days,LIMIT[r.risk]);did(r,n,`Added ${name} to the list, with ${adm} as its tool admin.`);if(!slotsOf(r).length){r.auto=true;deliver(r);}else{did(r,"The rules",`${r.risk} risk. Sent to ${whoHas(r)}.`);noteAll(everyoneFor(r),`${r.by} asks for a key for ${name}. You are now its tool admin.`,"decide/"+r.id);}}
 
 /* Keys: renewing, handing over and turning off */
-const isSafe=k=>riskOf(k)==="Low"&&k.prod==="No";
-function nameOwner(k,n,owner,why,prod){k.owner=owner;k.os="Confirmed";k.team=teamName(owner);if(why)k.why=why;if(prod){k.prod=prod;k.dep=prod==="Yes"?k.dep==="Unknown"||k.dep==="Nothing known"?why:k.dep:prod==="No"?"Nothing known":k.dep;}k.end=k.end||now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Named ${owner} as the owner. It ends ${fmtD(k.end)}.`);if(owner!==n)note(owner,`${n} made you the owner of ${k.name}.`,"key/"+k.id);}
-function renew(k,n){k.end=now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Renewed until ${fmtD(k.end)}.`);}
+const isSafe=k=>stopsAlone(riskOf(k),k.prod);
+const dateTxt=k=>isSafe(k)?`It ends ${fmtD(k.end)}.`:`Review it by ${fmtD(k.end)}. ${STAYS}`;
+function nameOwner(k,n,owner,why,prod){k.owner=owner;k.os="Confirmed";k.team=teamName(owner);if(why)k.why=why;if(prod){k.prod=prod;k.dep=prod==="Yes"?k.dep==="Unknown"||k.dep==="Nothing known"?why:k.dep:prod==="No"?"Nothing known":k.dep;}k.end=k.end||now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Named ${owner} as the owner. ${dateTxt(k)}`);if(owner!==n)note(owner,`${n} made you the owner of ${k.name}.`,"key/"+k.id);}
+function renew(k,n){k.end=now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Renewed. ${dateTxt(k)}`);}
 function pause(k,n,why){k.state="paused";k.asked=null;k.gone=now()+30*DAY;did(k,n,`Turned off.${why?" "+why:""} It can be restored until ${fmtD(k.gone)}, then it's deleted.`);noteAll([k.owner,...adminsOf(k.tool)].filter(x=>x&&x!==n),`${n} turned off ${k.name}. It can be restored until ${fmtD(k.gone)}.`,"key/"+k.id);}
 /* After 30 days off, the key itself is deleted. Its record stays, so people can still see who had it and why */
 function remove(k){k.state="deleted";did(k,"The rules","Deleted, because nobody restored it in 30 days. The record stays.");k.hist.at(-1).t=k.gone;}
 function restore(k,n){k.state=k.os==="Unlisted"?"unlisted":"active";k.gone=null;did(k,n,"Restored. It works again.");noteAll([k.owner,...adminsOf(k.tool)].filter(x=>x&&x!==n),`${n} restored ${k.name}.`,"key/"+k.id);}
 function askOff(k,n,why){k.asked={by:n,why};did(k,n,`Asked for it to be turned off. ${why}`);noteAll(adminsOf(k.tool),`${n} asks you to turn off ${k.name}. ${k.prod==="No"?"":"Something may depend on it."}`,"key/"+k.id);}
-function keepKey(k,n){k.asked=null;k.temp=false;k.checked=now();k.end=now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Reviewed and kept as a normal key until ${fmtD(k.end)}.`);if(k.owner)note(k.owner,`${n} reviewed ${k.name}. It now ends ${fmtD(k.end)}.`,"key/"+k.id);}
+function keepKey(k,n){k.asked=null;k.temp=false;k.checked=now();k.end=now()+LIMIT[riskOf(k)]*DAY;did(k,n,`Reviewed and kept as a normal key. ${dateTxt(k)}`);if(k.owner)note(k.owner,`${n} reviewed ${k.name} and kept it. ${dateTxt(k)}`,"key/"+k.id);}
 function leak(k,n,where){k.leak={t:now(),by:n,where,stage:"open"};did(k,n,`Reported it as leaked. Seen in: ${where}.`);noteAll([...SECURITY(),...adminsOf(k.tool),k.owner||mgrFor(k.team)].filter(Boolean),`Leaked key: ${k.name} (${k.tool}). Decide whether to stop it now.`,"key/"+k.id);}
 function replaceKey(k,n){const c={...k,id:nextId("K-",S.keys),name:k.name+"-new",creator:n,created:now(),used:now(),leak:null,rev:1,hist:[],owner:k.owner||n,os:"Confirmed",end:now()+LIMIT[riskOf(k)]*DAY};S.keys.push(c);did(c,n,`Replaces ${k.name}, which leaked.`);k.leak.stage="replaced";k.leak.next=c.id;did(k,n,`Replacement ${c.id} is working. The leaked key can be stopped now.`);return c;}
 function stopLeaked(k,n){k.state="stopped";k.leak.stage="stopped";k.leak.off=now();did(k,n,"Stopped for good. It can't be restored.");noteAll([...SECURITY(),k.owner||mgrFor(k.team)].filter(x=>x&&x!==n),`${n} stopped the leaked key ${k.name}.`,"key/"+k.id);}
@@ -242,12 +245,12 @@ function reasons(k){const x=[];
  if(k.state==="unlisted")x.push(["unlisted","Not in the register"]);
  if(k.state==="paused"){x.push(["paused",`Off. Can be restored until ${fmtD(k.gone)}`]);return x;}
  if(k.asked)x.push(["asked",`${k.asked.by} asked to turn it off`]);
- if(k.temp)x.push(["temp",`Temporary. Ends ${when(k.end)}`]);
+ if(k.temp)x.push(["temp",`Temporary. Review by ${when(k.end)}`]);
  if(k.state==="active"&&k.os!=="Confirmed")x.push(["owner","No confirmed owner"]);
- if(k.end&&!k.temp&&daysTo(k.end)<=30)x.push(["end",`Ends in ${daysTo(k.end)} days`]);
+ if(k.end&&!k.temp&&daysTo(k.end)<=30)x.push(["end",`${isSafe(k)?"Ends":"Review due"} in ${daysTo(k.end)} days`]);
  if(unusedDays(k)>=90&&!(k.checked>k.used))x.push(["unused",`Unused for ${unusedDays(k)} days`]);
  return x;}
-const REASONS={leak:"Leaked",unlisted:"Not in the register",asked:"Asked to turn off",temp:"Temporary",owner:"No confirmed owner",end:"Ending soon",unused:"Unused 90+ days",paused:"Turned off"};
+const REASONS={leak:"Leaked",unlisted:"Not in the register",asked:"Asked to turn off",temp:"Temporary",owner:"No confirmed owner",end:"Ends or needs review soon",unused:"Unused 90+ days",paused:"Turned off"};
 const overdueReg=k=>k.state==="unlisted"&&(!active(k.creator)||now()>k.found+7*DAY);
 /* Whose move is it? */
 function mover(k){const c=reasons(k)[0]?.[0],adm=adminsOf(k.tool).filter(n=>n!==k.creator||k.state!=="unlisted"),a=adm.length?adm:SECURITY();
@@ -272,7 +275,7 @@ function tasks(n){const x=[],p=(tone,text,sub,go,btn)=>x.push({tone,text,sub,go,
  S.reqs.filter(r=>r.by===n&&r.status==="offer").forEach(r=>p("warn",`${r.offer.by} offers you narrower access`,`${r.tool}. Already approved, so you only need to accept`,"request/"+r.id,"See offer"));
  S.reqs.filter(r=>r.by===n&&r.status==="question").forEach(r=>p("warn",`${r.q.by} has a question`,r.q.text,"request/"+r.id,"Answer"));
  const mine=S.keys.filter(k=>!k.leak&&mover(k).includes(n)),none=mine.filter(k=>reasons(k)[0][0]==="owner");
- mine.filter(k=>!none.includes(k)).forEach(k=>{const c=reasons(k)[0];p("warn",`${k.name}: ${c[1].charAt(0).toLowerCase()+c[1].slice(1)}`,{unlisted:overdueReg(k)?"Nobody registered it in time. Decide what happens":`Register it by ${fmtD(k.found+7*DAY)}. It takes a minute`,asked:k.asked?.why||"",temp:"Keep it as a normal key, or let it end",end:"Renew it or turn it off",unused:"Do you still need it?"}[c[0]]||"","key/"+k.id,c[0]==="unlisted"&&!overdueReg(k)?"Register":"Review");});
+ mine.filter(k=>!none.includes(k)).forEach(k=>{const c=reasons(k)[0];p("warn",`${k.name}: ${c[1].charAt(0).toLowerCase()+c[1].slice(1)}`,{unlisted:overdueReg(k)?"Nobody registered it in time. Decide what happens":`Register it by ${fmtD(k.found+7*DAY)}. It takes a minute`,asked:k.asked?.why||"",temp:"Keep it as a normal key, or turn it off. It works until you decide",end:"Renew it or turn it off",unused:"Do you still need it?"}[c[0]]||"","key/"+k.id,c[0]==="unlisted"&&!overdueReg(k)?"Register":"Review");});
  if(none.length)p("warn",`${none.length} key${none.length>1?"s":""} in your team ${none.length>1?"have":"has"} no confirmed owner`,none.slice(0,3).map(k=>k.name).join(", ")+(none.length>3?" and more":""),"turnoff","Name owners");
  if(is(n,"IT"))Object.keys(S.tools).filter(t=>!adminsOf(t).length).forEach(t=>p("bad",`${t} has nobody to approve requests`,"Security covers it until you name someone","people","Name someone"));
  return x;}
